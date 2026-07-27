@@ -1,0 +1,1455 @@
+zabbix_export:
+  version: '7.0'
+  template_groups:
+  - uuid: a571c0d144b14fd4a87a9d9b2aa9fcd6
+    name: Templates/Applications
+  templates:
+  - uuid: 1ed000609bc940f3a8e9f2898cdcecba
+    template: 'Plex Media Server by HTTP'
+    name: 'Plex Media Server by HTTP'
+    vendor:
+      name: SanderSlot
+      version: 7.0-0
+    description: |
+      Monitors Plex Media Server via its HTTP API.
+
+      Setup:
+        1. Set {$PLEX.URL} to your server base URL, e.g. http://192.168.1.10:32400
+        2. Set {$PLEX.TOKEN} to a valid X-Plex-Token.
+           Get one from the Plex web app: open any item, view XML,
+           and copy X-Plex-Token from the URL, or read it from Preferences.xml.
+        3. Link this template to a host.
+
+      Endpoints used:
+        /identity            - reachability (no token required)
+        /status/sessions     - active streams / transcodes
+        /statistics/resources - host CPU / bandwidth (optional)
+    groups:
+    - name: Templates/Applications
+    items:
+    - uuid: 8e9da6ddec714487bc858c9e25c3ecc3
+      name: 'Plex: Account count'
+      type: DEPENDENT
+      key: plex.accounts.count
+      history: 7d
+      description: 'Number of accounts from GET /accounts.'
+      preprocessing:
+      - type: XMLPATH
+        parameters:
+        - count(/MediaContainer/Account)
+        error_handler: CUSTOM_VALUE
+        error_handler_params: '0'
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.accounts.raw
+    - uuid: 1bdb08efcda0466e92db24f4999ec35e
+      name: 'Plex: Accounts raw'
+      type: HTTP_AGENT
+      key: plex.accounts.raw
+      delay: 30m
+      history: '0'
+      value_type: TEXT
+      description: 'GET /accounts — user accounts on the server. Master item.'
+      timeout: 10s
+      url: '{$PLEX.URL}/accounts'
+      query_fields:
+      - name: X-Plex-Token
+        value: '{$PLEX.TOKEN}'
+    - uuid: a39363e849894fffa996b8e2ace6bb2d
+      name: 'Plex: Active server activities'
+      type: DEPENDENT
+      key: plex.activities.count
+      history: 30d
+      description: 'Number of running server activities from GET /activities.'
+      preprocessing:
+      - type: XMLPATH
+        parameters:
+        - count(/MediaContainer/Activity)
+        error_handler: CUSTOM_VALUE
+        error_handler_params: '0'
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.activities.raw
+    - uuid: 30f0d80c69df4fa58c8cd908f6895c0b
+      name: 'Plex: Server activities raw'
+      type: HTTP_AGENT
+      key: plex.activities.raw
+      delay: 2m
+      history: '0'
+      value_type: TEXT
+      description: 'GET /activities — background activities (scans, refreshes). Master item.'
+      timeout: 10s
+      url: '{$PLEX.URL}/activities'
+      query_fields:
+      - name: X-Plex-Token
+        value: '{$PLEX.TOKEN}'
+    - uuid: fd3fc64f75fd49a6a3f24f1efd44899b
+      name: 'Plex: Butler task count'
+      type: DEPENDENT
+      key: plex.butler.count
+      history: 7d
+      description: 'Number of scheduled butler tasks from GET /butler.'
+      preprocessing:
+      - type: XMLPATH
+        parameters:
+        - count(/MediaContainer/ButlerTask)
+        error_handler: CUSTOM_VALUE
+        error_handler_params: '0'
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.butler.raw
+    - uuid: 6d8e818c093348e8b0d7bb55b983dc6c
+      name: 'Plex: Butler tasks raw'
+      type: HTTP_AGENT
+      key: plex.butler.raw
+      delay: 30m
+      history: '0'
+      value_type: TEXT
+      description: 'GET /butler — scheduled maintenance tasks. Master item.'
+      timeout: 10s
+      url: '{$PLEX.URL}/butler'
+      query_fields:
+      - name: X-Plex-Token
+        value: '{$PLEX.TOKEN}'
+    - uuid: 21c9a0be0de44e54b03176828ceb3c13
+      name: 'Plex: Server capabilities raw'
+      type: HTTP_AGENT
+      key: plex.capabilities.raw
+      delay: 5m
+      history: '0'
+      value_type: TEXT
+      description: 'GET / — server capabilities, transcode bitrate info, myPlex auth. Master item.'
+      timeout: 10s
+      url: '{$PLEX.URL}/'
+      query_fields:
+      - name: X-Plex-Token
+        value: '{$PLEX.TOKEN}'
+    - uuid: 3271137c5c4d4fb08d033fcca698fd46
+      name: 'Plex: Device count'
+      type: DEPENDENT
+      key: plex.devices.count
+      history: 7d
+      description: 'Number of devices from GET /devices.'
+      preprocessing:
+      - type: XMLPATH
+        parameters:
+        - count(/MediaContainer/Device)
+        error_handler: CUSTOM_VALUE
+        error_handler_params: '0'
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.devices.raw
+    - uuid: 86babe61a8a54750a9f1fd7254098d0c
+      name: 'Plex: Devices raw'
+      type: HTTP_AGENT
+      key: plex.devices.raw
+      delay: 30m
+      history: '0'
+      value_type: TEXT
+      description: 'GET /devices — devices associated with the server. Master item.'
+      timeout: 10s
+      url: '{$PLEX.URL}/devices'
+      query_fields:
+      - name: X-Plex-Token
+        value: '{$PLEX.TOKEN}'
+    - uuid: 3f99b6bab76b4b3085522915f6fbaad2
+      name: 'Plex: Direct play sessions'
+      type: DEPENDENT
+      key: plex.directplay.count
+      history: 30d
+      description: 'Number of sessions playing without transcoding (direct play).'
+      preprocessing:
+      - type: XMLPATH
+        parameters:
+        - 'count(//Part[@decision="directplay"])'
+        error_handler: CUSTOM_VALUE
+        error_handler_params: '0'
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.sessions.raw
+    - uuid: 9cf800c93570480aa04cb7efcc3d11fa
+      name: 'Plex: Latest watched item - account ID'
+      type: DEPENDENT
+      key: plex.history.latest.account
+      history: 1d
+      value_type: TEXT
+      description: 'Account ID that watched the latest item. Cross-reference with the "Plex: Accounts raw" item (GET /accounts) to see which name this ID maps to.'
+      preprocessing:
+      - type: XMLPATH
+        parameters:
+        - 'string((/MediaContainer/Video)[1]/@accountID)'
+        error_handler: CUSTOM_VALUE
+        error_handler_params: n/a
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: e3ee74ea726e4356bf41d28cf2879d6f
+      name: 'Plex: Latest watched item'
+      type: DEPENDENT
+      key: plex.history.latest.title
+      history: 1d
+      value_type: TEXT
+      description: 'Title of the most recently watched item (movie title, or episode title for TV).'
+      preprocessing:
+      - type: XMLPATH
+        parameters:
+        - 'string((/MediaContainer/Video)[1]/@title)'
+        error_handler: CUSTOM_VALUE
+        error_handler_params: n/a
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: 597cd4be2828445d8ec39d27d5b1462b
+      name: 'Plex: Latest watched item - viewed at'
+      type: DEPENDENT
+      key: plex.history.latest.viewedat
+      history: 1d
+      trends: '0'
+      units: unixtime
+      description: 'Epoch timestamp of when the latest item was watched.'
+      preprocessing:
+      - type: XMLPATH
+        parameters:
+        - 'string((/MediaContainer/Video)[1]/@viewedAt)'
+        error_handler: CUSTOM_VALUE
+        error_handler_params: '0'
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: 52dfe51db622491abcb8846474d71640
+      name: 'Plex: Watch history raw'
+      type: HTTP_AGENT
+      key: plex.history.movies.raw
+      delay: 5m
+      history: '0'
+      value_type: TEXT
+      description: 'GET /status/sessions/history/all sorted newest-first (movies and episodes). Master item for watch history. Not retained long.'
+      timeout: 15s
+      url: '{$PLEX.URL}/status/sessions/history/all'
+      query_fields:
+      - name: X-Plex-Token
+        value: '{$PLEX.TOKEN}'
+      - name: sort
+        value: 'viewedAt:desc'
+    - uuid: d1a8b71b6a324e9182bdea75d986c88c
+      name: 'Plex: Watched item 01 (most recent)'
+      type: DEPENDENT
+      key: 'plex.history.movie[1]'
+      history: 1d
+      value_type: TEXT
+      description: 'Watched item at position 1 (newest-first), as "title — acct accountID". Position 1 is the most recent.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 1) {
+              var a = (tag.match(/\baccountID="([^"]*)"/) || [,'?'])[1];
+              return t + ' \u2014 acct ' + a;
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: 682b3d0b52a84a42998ae1d3d6a4ef9d
+      name: 'Plex: Watched item 02 (#2)'
+      type: DEPENDENT
+      key: 'plex.history.movie[2]'
+      history: 1d
+      value_type: TEXT
+      description: 'Watched item at position 2 (newest-first), as "title — acct accountID". Position 1 is the most recent.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 2) {
+              var a = (tag.match(/\baccountID="([^"]*)"/) || [,'?'])[1];
+              return t + ' \u2014 acct ' + a;
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: b2b69aefc4fe4c52b69e5fc21acf8038
+      name: 'Plex: Watched item 03 (#3)'
+      type: DEPENDENT
+      key: 'plex.history.movie[3]'
+      history: 1d
+      value_type: TEXT
+      description: 'Watched item at position 3 (newest-first), as "title — acct accountID". Position 1 is the most recent.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 3) {
+              var a = (tag.match(/\baccountID="([^"]*)"/) || [,'?'])[1];
+              return t + ' \u2014 acct ' + a;
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: 9644dd6be7af464ca7d7fe0e33c3649d
+      name: 'Plex: Watched item 04 (#4)'
+      type: DEPENDENT
+      key: 'plex.history.movie[4]'
+      history: 1d
+      value_type: TEXT
+      description: 'Watched item at position 4 (newest-first), as "title — acct accountID". Position 1 is the most recent.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 4) {
+              var a = (tag.match(/\baccountID="([^"]*)"/) || [,'?'])[1];
+              return t + ' \u2014 acct ' + a;
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: 01f4d181c3e04eb5a9349ff2cba84035
+      name: 'Plex: Watched item 05 (#5)'
+      type: DEPENDENT
+      key: 'plex.history.movie[5]'
+      history: 1d
+      value_type: TEXT
+      description: 'Watched item at position 5 (newest-first), as "title — acct accountID". Position 1 is the most recent.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 5) {
+              var a = (tag.match(/\baccountID="([^"]*)"/) || [,'?'])[1];
+              return t + ' \u2014 acct ' + a;
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: 0bf10317a7e14e0aa51bd584abe7884c
+      name: 'Plex: Watched item 06 (#6)'
+      type: DEPENDENT
+      key: 'plex.history.movie[6]'
+      history: 1d
+      value_type: TEXT
+      description: 'Watched item at position 6 (newest-first), as "title — acct accountID". Position 1 is the most recent.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 6) {
+              var a = (tag.match(/\baccountID="([^"]*)"/) || [,'?'])[1];
+              return t + ' \u2014 acct ' + a;
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: 1becfe9c0d19485c925ef6a22c778013
+      name: 'Plex: Watched item 07 (#7)'
+      type: DEPENDENT
+      key: 'plex.history.movie[7]'
+      history: 1d
+      value_type: TEXT
+      description: 'Watched item at position 7 (newest-first), as "title — acct accountID". Position 1 is the most recent.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 7) {
+              var a = (tag.match(/\baccountID="([^"]*)"/) || [,'?'])[1];
+              return t + ' \u2014 acct ' + a;
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: f4ab602380c3470bb7f39c7889b9bfc5
+      name: 'Plex: Watched item 08 (#8)'
+      type: DEPENDENT
+      key: 'plex.history.movie[8]'
+      history: 1d
+      value_type: TEXT
+      description: 'Watched item at position 8 (newest-first), as "title — acct accountID". Position 1 is the most recent.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 8) {
+              var a = (tag.match(/\baccountID="([^"]*)"/) || [,'?'])[1];
+              return t + ' \u2014 acct ' + a;
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: 43e86f4fbe7846b9a6eed5656ab770ad
+      name: 'Plex: Watched item 09 (#9)'
+      type: DEPENDENT
+      key: 'plex.history.movie[9]'
+      history: 1d
+      value_type: TEXT
+      description: 'Watched item at position 9 (newest-first), as "title — acct accountID". Position 1 is the most recent.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 9) {
+              var a = (tag.match(/\baccountID="([^"]*)"/) || [,'?'])[1];
+              return t + ' \u2014 acct ' + a;
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: efce14a53ba94a87bd1d13345025e79a
+      name: 'Plex: Watched item 10 (#10)'
+      type: DEPENDENT
+      key: 'plex.history.movie[10]'
+      history: 1d
+      value_type: TEXT
+      description: 'Watched item at position 10 (newest-first), as "title — acct accountID". Position 1 is the most recent.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 10) {
+              var a = (tag.match(/\baccountID="([^"]*)"/) || [,'?'])[1];
+              return t + ' \u2014 acct ' + a;
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: 4e9ef3e036b944ca9e47a3c2cb1261be
+      name: 'Plex: Watched item 01 (most recent) - show'
+      type: DEPENDENT
+      key: 'plex.history.show[1]'
+      history: 1d
+      value_type: TEXT
+      description: 'Show (grandparentTitle) for the item at position 1. Populated for TV episodes; "n/a" for movies.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 1) {
+              var g = (tag.match(/\bgrandparentTitle="([^"]*)"/) || [,''])[1];
+              return g.length ? g : 'n/a';
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: a887f8649c1c44b28577ba96feb369cd
+      name: 'Plex: Watched item 02 (#2) - show'
+      type: DEPENDENT
+      key: 'plex.history.show[2]'
+      history: 1d
+      value_type: TEXT
+      description: 'Show (grandparentTitle) for the item at position 2. Populated for TV episodes; "n/a" for movies.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 2) {
+              var g = (tag.match(/\bgrandparentTitle="([^"]*)"/) || [,''])[1];
+              return g.length ? g : 'n/a';
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: fd100f70f3374f1f905e0c36d55a338b
+      name: 'Plex: Watched item 03 (#3) - show'
+      type: DEPENDENT
+      key: 'plex.history.show[3]'
+      history: 1d
+      value_type: TEXT
+      description: 'Show (grandparentTitle) for the item at position 3. Populated for TV episodes; "n/a" for movies.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 3) {
+              var g = (tag.match(/\bgrandparentTitle="([^"]*)"/) || [,''])[1];
+              return g.length ? g : 'n/a';
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: 7b4a63b533244472a52ad6f31bbe29d7
+      name: 'Plex: Watched item 04 (#4) - show'
+      type: DEPENDENT
+      key: 'plex.history.show[4]'
+      history: 1d
+      value_type: TEXT
+      description: 'Show (grandparentTitle) for the item at position 4. Populated for TV episodes; "n/a" for movies.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 4) {
+              var g = (tag.match(/\bgrandparentTitle="([^"]*)"/) || [,''])[1];
+              return g.length ? g : 'n/a';
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: d1b0a9bfb6c840208b3276e86605e8a0
+      name: 'Plex: Watched item 05 (#5) - show'
+      type: DEPENDENT
+      key: 'plex.history.show[5]'
+      history: 1d
+      value_type: TEXT
+      description: 'Show (grandparentTitle) for the item at position 5. Populated for TV episodes; "n/a" for movies.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 5) {
+              var g = (tag.match(/\bgrandparentTitle="([^"]*)"/) || [,''])[1];
+              return g.length ? g : 'n/a';
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: aa08ec8d11b44002bbe31e019222c188
+      name: 'Plex: Watched item 06 (#6) - show'
+      type: DEPENDENT
+      key: 'plex.history.show[6]'
+      history: 1d
+      value_type: TEXT
+      description: 'Show (grandparentTitle) for the item at position 6. Populated for TV episodes; "n/a" for movies.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 6) {
+              var g = (tag.match(/\bgrandparentTitle="([^"]*)"/) || [,''])[1];
+              return g.length ? g : 'n/a';
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: 4274b9e2be5e4525ab8901d155008bab
+      name: 'Plex: Watched item 07 (#7) - show'
+      type: DEPENDENT
+      key: 'plex.history.show[7]'
+      history: 1d
+      value_type: TEXT
+      description: 'Show (grandparentTitle) for the item at position 7. Populated for TV episodes; "n/a" for movies.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 7) {
+              var g = (tag.match(/\bgrandparentTitle="([^"]*)"/) || [,''])[1];
+              return g.length ? g : 'n/a';
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: 92cfb64adf9a4e89a61976537b5be0cc
+      name: 'Plex: Watched item 08 (#8) - show'
+      type: DEPENDENT
+      key: 'plex.history.show[8]'
+      history: 1d
+      value_type: TEXT
+      description: 'Show (grandparentTitle) for the item at position 8. Populated for TV episodes; "n/a" for movies.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 8) {
+              var g = (tag.match(/\bgrandparentTitle="([^"]*)"/) || [,''])[1];
+              return g.length ? g : 'n/a';
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: a412a7c106a241c7bf9e47ce583a7299
+      name: 'Plex: Watched item 09 (#9) - show'
+      type: DEPENDENT
+      key: 'plex.history.show[9]'
+      history: 1d
+      value_type: TEXT
+      description: 'Show (grandparentTitle) for the item at position 9. Populated for TV episodes; "n/a" for movies.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 9) {
+              var g = (tag.match(/\bgrandparentTitle="([^"]*)"/) || [,''])[1];
+              return g.length ? g : 'n/a';
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: 7c4756cf9607409ba9c922f1cd07882b
+      name: 'Plex: Watched item 10 (#10) - show'
+      type: DEPENDENT
+      key: 'plex.history.show[10]'
+      history: 1d
+      value_type: TEXT
+      description: 'Show (grandparentTitle) for the item at position 10. Populated for TV episodes; "n/a" for movies.'
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          var re = /<Video\b[^>]*>/g;
+          var m, n = 0;
+          while ((m = re.exec(value)) !== null) {
+            var tag = m[0];
+            var t = (tag.match(/\btitle="([^"]*)"/) || [,''])[1];
+            if (t.length === 0) { continue; }
+            n++;
+            if (n === 10) {
+              var g = (tag.match(/\bgrandparentTitle="([^"]*)"/) || [,''])[1];
+              return g.length ? g : 'n/a';
+            }
+          }
+          return 'n/a';
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.history.movies.raw
+    - uuid: b024fe0bdcf642a8bf344a47f60340ca
+      name: 'Plex: Service reachability'
+      type: HTTP_AGENT
+      key: plex.identity
+      delay: 30s
+      history: 7d
+      value_type: TEXT
+      description: 'Raw response from /identity. Used to determine if Plex is up.'
+      timeout: 10s
+      url: '{$PLEX.URL}/identity'
+      triggers:
+      - uuid: 3934d95715df4e7f9cf76b6110f85fe9
+        expression: 'length(last(/Plex Media Server by HTTP/plex.identity))=0 or nodata(/Plex Media Server by HTTP/plex.identity,3m)=1'
+        name: 'Plex: Service is unreachable'
+        priority: HIGH
+        description: 'Plex did not respond on /identity.'
+      preprocessing:
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+    - uuid: ea6d69871c364d6aa57aac826993cf04
+      name: 'Plex: Machine identifier'
+      type: DEPENDENT
+      key: plex.machine.id
+      history: 7d
+      value_type: TEXT
+      description: 'Server machineIdentifier parsed from /identity.'
+      preprocessing:
+      - type: XMLPATH
+        parameters:
+        - string(/MediaContainer/@machineIdentifier)
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.identity
+    - uuid: aa5f1645e1a148388cfaf3ab10221efa
+      name: 'Plex: myPlex signed-in state'
+      type: DEPENDENT
+      key: plex.myplex.state
+      history: 7d
+      value_type: TEXT
+      description: 'myPlex sign-in state from GET / (myPlexSigninState attribute).'
+      preprocessing:
+      - type: XMLPATH
+        parameters:
+        - string(/MediaContainer/@myPlexSigninState)
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.capabilities.raw
+    - uuid: ffa371b7c8c44556943d85772953e44d
+      name: 'Plex: Platform'
+      type: DEPENDENT
+      key: plex.platform
+      history: 7d
+      value_type: TEXT
+      description: 'Server platform (Linux, Windows, etc.) from GET /.'
+      preprocessing:
+      - type: XMLPATH
+        parameters:
+        - string(/MediaContainer/@platform)
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.capabilities.raw
+    - uuid: 0b5318e5756c4a22a300de9900904216
+      name: 'Plex: Library section count'
+      type: DEPENDENT
+      key: plex.sections.count
+      history: 30d
+      description: 'Number of library sections from GET /library/sections.'
+      preprocessing:
+      - type: XMLPATH
+        parameters:
+        - count(/MediaContainer/Directory)
+        error_handler: CUSTOM_VALUE
+        error_handler_params: '0'
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.sections.raw
+    - uuid: 969549e10f3a4651bd52e3c6b3769b3c
+      name: 'Plex: Library sections raw'
+      type: HTTP_AGENT
+      key: plex.sections.raw
+      delay: 10m
+      history: '0'
+      value_type: TEXT
+      description: 'GET /library/sections — all library sections. Master item.'
+      timeout: 10s
+      url: '{$PLEX.URL}/library/sections'
+      query_fields:
+      - name: X-Plex-Token
+        value: '{$PLEX.TOKEN}'
+    - uuid: dfeb8d6a9e914589a5cadcfc9c97e37e
+      name: 'Plex: Sessions raw'
+      type: HTTP_AGENT
+      key: plex.sessions.raw
+      delay: 60s
+      history: '0'
+      value_type: TEXT
+      description: 'Raw XML from /status/sessions. Master item for session metrics.'
+      timeout: 10s
+      url: '{$PLEX.URL}/status/sessions'
+      query_fields:
+      - name: X-Plex-Token
+        value: '{$PLEX.TOKEN}'
+    - uuid: c781ac39c7d04844b1eeda95fc986940
+      name: 'Plex: Active streams'
+      type: DEPENDENT
+      key: plex.streams.count
+      history: 30d
+      description: 'Total number of active sessions (streams).'
+      preprocessing:
+      - type: XMLPATH
+        parameters:
+        - 'count(/MediaContainer/*[self::Video or self::Track or self::Photo])'
+        error_handler: CUSTOM_VALUE
+        error_handler_params: '0'
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.sessions.raw
+      triggers:
+      - uuid: d71c0e2c104f4933a510309cbc53f7b9
+        expression: 'min(/Plex Media Server by HTTP/plex.streams.count,5m)>{$PLEX.STREAMS.MAX}'
+        name: 'Plex: High number of active streams'
+        priority: WARNING
+        description: 'Active streams above {$PLEX.STREAMS.MAX} for 5 minutes.'
+    - uuid: 3a4f963b35cc4634a47273acd9e003ca
+      name: 'Plex: Transcoder active video sessions'
+      type: DEPENDENT
+      key: plex.transcoder.activevideo
+      history: 30d
+      description: 'transcoderActiveVideoSessions attribute from GET /.'
+      preprocessing:
+      - type: XMLPATH
+        parameters:
+        - string(/MediaContainer/@transcoderActiveVideoSessions)
+        error_handler: CUSTOM_VALUE
+        error_handler_params: '0'
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.capabilities.raw
+    - uuid: d6b4472540064de892d1164137fc09c4
+      name: 'Plex: Background transcode jobs'
+      type: HTTP_AGENT
+      key: plex.transcodes.background.count
+      delay: 60s
+      history: 30d
+      description: 'Active background transcode jobs (Optimize / media conversion), from /status/sessions/background container size.'
+      preprocessing:
+      - type: XMLPATH
+        parameters:
+        - string(/MediaContainer/@size)
+        error_handler: CUSTOM_VALUE
+        error_handler_params: '0'
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      timeout: 10s
+      url: '{$PLEX.URL}/status/sessions/background'
+      query_fields:
+      - name: X-Plex-Token
+        value: '{$PLEX.TOKEN}'
+    - uuid: 732b2ec22e454672a66d4b6cb14c2f1d
+      name: 'Plex: Active transcode sessions (playback)'
+      type: HTTP_AGENT
+      key: plex.transcodes.count
+      delay: 60s
+      history: 30d
+      description: 'Active live-playback transcode sessions, read from /transcode/sessions container size.'
+      preprocessing:
+      - type: XMLPATH
+        parameters:
+        - string(/MediaContainer/@size)
+        error_handler: CUSTOM_VALUE
+        error_handler_params: '0'
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      timeout: 10s
+      url: '{$PLEX.URL}/transcode/sessions'
+      query_fields:
+      - name: X-Plex-Token
+        value: '{$PLEX.TOKEN}'
+      triggers:
+      - uuid: 3598dcda37d24ab182bde79bed9bd7d4
+        expression: 'min(/Plex Media Server by HTTP/plex.transcodes.count,5m)>{$PLEX.TRANSCODE.MAX}'
+        name: 'Plex: High number of transcode sessions'
+        priority: WARNING
+        description: 'Transcode sessions above {$PLEX.TRANSCODE.MAX} for 5 minutes. Watch host CPU.'
+    - uuid: 268f5f078fdc4b9891cd68093c13bc15
+      name: 'Plex: Update status raw'
+      type: HTTP_AGENT
+      key: plex.updater.raw
+      delay: 1h
+      history: '0'
+      value_type: TEXT
+      description: 'GET /updater/status — server update availability. Master item.'
+      timeout: 10s
+      url: '{$PLEX.URL}/updater/status'
+      query_fields:
+      - name: X-Plex-Token
+        value: '{$PLEX.TOKEN}'
+      triggers:
+      - uuid: 19ea0bb8f66549bba9ca22b90b4c1859
+        expression: 'find(/Plex Media Server by HTTP/plex.updater.raw,,"like","canInstall=\"1\"")=1'
+        name: 'Plex: Server update available'
+        priority: INFO
+        description: 'An installable Plex Media Server update is available (from /updater/status).'
+        manual_close: 'YES'
+    - uuid: bd1b209dc74641089d8b67641bb021c7
+      name: 'Plex: Version'
+      type: DEPENDENT
+      key: plex.version
+      history: 7d
+      value_type: TEXT
+      description: 'Server version parsed from /identity.'
+      preprocessing:
+      - type: XMLPATH
+        parameters:
+        - string(/MediaContainer/@version)
+      - type: DISCARD_UNCHANGED_HEARTBEAT
+        parameters:
+        - '3600'
+      master_item:
+        key: plex.identity
+      triggers:
+      - uuid: 9f573ebbab7448309605631f87abd6eb
+        expression: 'last(/Plex Media Server by HTTP/plex.version,#1)<>last(/Plex Media Server by HTTP/plex.version,#2)'
+        name: 'Plex: Version has changed'
+        priority: INFO
+        description: 'Plex Media Server version changed (update or downgrade).'
+        manual_close: 'YES'
+    macros:
+    - macro: '{$PLEX.STREAMS.MAX}'
+      value: '10'
+      description: 'Max acceptable concurrent streams before triggering.'
+    - macro: '{$PLEX.TOKEN}'
+      value: changeme
+      description: 'X-Plex-Token used to authenticate API requests.'
+    - macro: '{$PLEX.TRANSCODE.MAX}'
+      value: '2'
+      description: 'Max acceptable concurrent transcode sessions before triggering.'
+    - macro: '{$PLEX.URL}'
+      value: 'http://127.0.0.1:32400'
+      description: 'Base URL of the Plex Media Server.'
+    dashboards:
+    - uuid: b08355fe2f284ebf861e8722ae0c8a31
+      name: 'Plex: Overview'
+      pages:
+      - name: Status
+        widgets:
+        - type: item
+          name: 'plex version'
+          width: '42'
+          height: '4'
+          fields:
+          - type: INTEGER
+            name: decimal_places
+            value: '4'
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: plex.version
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: svggraph
+          'y': '4'
+          width: '60'
+          height: '8'
+          fields:
+          - type: INTEGER
+            name: ds.0.color_palette
+            value: '0'
+          - type: STRING
+            name: ds.0.items.0
+            value: 'Plex: Active streams'
+          - type: STRING
+            name: ds.0.items.1
+            value: 'Plex: Active transcode sessions (playback)'
+          - type: STRING
+            name: ds.0.items.2
+            value: 'Plex: Background transcode jobs'
+          - type: STRING
+            name: ds.0.items.3
+            value: 'Plex: Transcoder active video sessions'
+          - type: STRING
+            name: reference
+            value: AAAAG
+          - type: INTEGER
+            name: righty
+            value: '0'
+        - type: item
+          name: 'active streams'
+          x: '42'
+          width: '15'
+          height: '4'
+          fields:
+          - type: INTEGER
+            name: decimal_places
+            value: '0'
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: plex.streams.count
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          name: 'Direct play'
+          x: '57'
+          width: '15'
+          height: '4'
+          fields:
+          - type: INTEGER
+            name: decimal_places
+            value: '0'
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: plex.directplay.count
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          name: 'Active Transcode'
+          x: '60'
+          'y': '4'
+          width: '12'
+          height: '4'
+          fields:
+          - type: INTEGER
+            name: decimal_places
+            value: '0'
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: plex.transcodes.count
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          name: 'Background transcode jobs'
+          x: '60'
+          'y': '8'
+          width: '12'
+          height: '4'
+          fields:
+          - type: INTEGER
+            name: decimal_places
+            value: '0'
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: plex.transcodes.background.count
+          - type: INTEGER
+            name: show.0
+            value: '2'
+    - uuid: 3422b2c2430449beadd6208299c59a61
+      name: 'Plex: Watch history'
+      pages:
+      - name: 'Watch history'
+        widgets:
+        - type: item
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.movie[1]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          'y': '2'
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.movie[2]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          'y': '4'
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.movie[3]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          'y': '6'
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.movie[4]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          'y': '8'
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.movie[5]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          'y': '10'
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.movie[6]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          'y': '12'
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.movie[7]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          'y': '14'
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.movie[8]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          'y': '16'
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.movie[9]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          'y': '18'
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.movie[10]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          x: '36'
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.show[1]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          x: '36'
+          'y': '2'
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.show[2]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          x: '36'
+          'y': '4'
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.show[3]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          x: '36'
+          'y': '6'
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.show[4]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          x: '36'
+          'y': '8'
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.show[5]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          x: '36'
+          'y': '10'
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.show[6]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          x: '36'
+          'y': '12'
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.show[7]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          x: '36'
+          'y': '14'
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.show[8]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          x: '36'
+          'y': '16'
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.show[9]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
+        - type: item
+          x: '36'
+          'y': '18'
+          width: '36'
+          fields:
+          - type: ITEM
+            name: itemid.0
+            value:
+              host: 'Plex Media Server by HTTP'
+              key: 'plex.history.show[10]'
+          - type: INTEGER
+            name: show.0
+            value: '2'
